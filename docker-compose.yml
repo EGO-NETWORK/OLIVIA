@@ -1,0 +1,15 @@
+services:
+  olivia:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: olivia
+    restart: unless-stopped
+    env_file:
+      - .env
+    init: true
+    volumes:
+      - olivia_logs:/app/logs
+
+volumes:
+  olivia_logs:
