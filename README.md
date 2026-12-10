@@ -4,7 +4,7 @@ Modular Telegram personality and game platform.
 
 ## Project status
 
-**Phase 1: Foundation and configuration.** The initial package structure and configuration loader are in place. Telegram runtime, AI provider integration, database connections, and game features are not implemented yet.
+**Phase 1: Foundation, configuration, and logging.** The initial package structure, validated configuration loader, and application logging are in place. Telegram runtime, AI provider integration, database connections, and game features are not implemented yet.
 
 ## Principles
 
@@ -23,7 +23,7 @@ Modular Telegram personality and game platform.
 4. Copy `.env.example` to `.env` and fill in credentials locally.
 5. Keep the real `.env` file off GitHub.
 
-## Configuration checks
+## Configuration and logging checks
 
 Run the configuration tests from the repository root:
 
@@ -31,6 +31,6 @@ Run the configuration tests from the repository root:
 python -m unittest discover -s tests -v
 ```
 
-The configuration loader reads environment variables and validates timezone, log level, and owner ID formatting. Service credentials are checked only when the related feature is started, so the project can be inspected and tested before API credentials are added.
+The configuration loader reads environment variables and validates timezone, log level, and owner ID formatting. Service credentials are checked only when the related feature is started, so the project can be inspected and tested before API credentials are added. The logging service writes readable messages to the console and to a rotating `logs/olivia.log` file. Repeated setup does not add duplicate handlers.
 
 The bot cannot run yet. Telegram handlers and the application entry point will be added in a later phase.
