@@ -4,7 +4,7 @@ Modular Telegram personality and game platform.
 
 ## Project status
 
-**Phase 1: Foundation.** Initial package structure and safe configuration placeholders are being established. No bot runtime or game features are implemented yet.
+**Phase 1: Foundation and configuration.** The initial package structure and configuration loader are in place. Telegram runtime, AI provider integration, database connections, and game features are not implemented yet.
 
 ## Principles
 
@@ -18,8 +18,19 @@ Modular Telegram personality and game platform.
 ## Setup
 
 1. Use Python 3.12.
-2. Create a virtual environment.
-3. Install dependencies with `pip install -r requirements.txt`.
-4. Copy `.env.example` to `.env` and fill credentials locally.
+2. Create and activate a virtual environment.
+3. Install dependencies: `pip install -r requirements.txt`.
+4. Copy `.env.example` to `.env` and fill in credentials locally.
+5. Keep the real `.env` file off GitHub.
 
-The bot cannot run yet. Telegram handlers and the application entry point will be added in a later tested step.
+## Configuration checks
+
+Run the configuration tests from the repository root:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The configuration loader reads environment variables and validates timezone, log level, and owner ID formatting. Service credentials are checked only when the related feature is started, so the project can be inspected and tested before API credentials are added.
+
+The bot cannot run yet. Telegram handlers and the application entry point will be added in a later phase.
