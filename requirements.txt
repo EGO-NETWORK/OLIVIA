@@ -1,0 +1,2 @@
+# Core dependencies only. Feature-specific dependencies will be added with their modules.
+python-dotenv>=1.0,<2.0
