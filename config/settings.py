@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from logging import getLevelName
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from dotenv import load_dotenv
@@ -43,7 +42,7 @@ class Settings:
             ) from exc
 
         log_level = os.getenv("LOG_LEVEL", "INFO").strip().upper()
-        if getLevelName(log_level) not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
+        if log_level not in {"DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"}:
             raise ConfigurationError(
                 "LOG_LEVEL must be DEBUG, INFO, WARNING, ERROR, or CRITICAL."
             )
