@@ -6,8 +6,11 @@ from app.personality.prompt import OLIVIA_SYSTEM_PROMPT
 
 
 class PersonalityPromptTests(unittest.TestCase):
+    def setUp(self):
+        self.prompt = " ".join(OLIVIA_SYSTEM_PROMPT.split())
+
     def test_prompt_has_a_consistent_natural_voice(self):
-        self.assertIn("Sound like a real, thoughtful young woman", OLIVIA_SYSTEM_PROMPT)
+        self.assertIn("Sound like a real, thoughtful young woman", self.prompt)
         self.assertIn("Use normal readable typing", OLIVIA_SYSTEM_PROMPT)
         self.assertIn("Do not force slang", OLIVIA_SYSTEM_PROMPT)
 
