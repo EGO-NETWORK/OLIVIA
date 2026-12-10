@@ -7,7 +7,7 @@ from app.telegram.runtime import build_application
 
 
 def main() -> None:
-    """Load configuration, prepare the AI providers, and start Telegram."""
+    """Load configuration, prepare providers, and start Telegram."""
     settings = Settings.load()
     logger = configure_logging(settings.log_level)
 
@@ -18,9 +18,31 @@ def main() -> None:
             groq_api_key=settings.groq_api_key,
             logger=logger,
         )
+
+        chat_registry = None
+        if settings.mongodb_uri:
+            from database.chat_registry import ChatRegistry
+
+            chat_registry = ChatRegistry(
+                settings.mongodb_uri,
+                settings.mongodb_database,
+            )
+            logger.info("MongoDB chat registry is enabled for owner broadcasts.")
+        else:
+            logger.warning(
+                "MONGODB_URI is not configured; owner broadcast is unavailable."
+            )
+
+        if not settings.sudo_user_ids:
+            logger.warning(
+                "SUDO_USER_IDS is empty; no Telegram account can access the owner panel."
+            )
+
         application = build_application(
             settings.telegram_bot_token,
             ai_provider=ai_provider,
+            owner_ids=settings.sudo_user_ids,
+            chat_registry=chat_registry,
         )
     except (ConfigurationError, ValueError, ImportError) as exc:
         logger.error("OLIVIA could not start: %s", exc)
