@@ -1,16 +1,48 @@
 """Build and run OLIVIA's Telegram application."""
 
-from telegram.ext import Application, MessageHandler, filters
+from telegram.ext import (
+    Application,
+    CallbackQueryHandler,
+    CommandHandler,
+    MessageHandler,
+    filters,
+)
 
 from app.telegram.handler import handle_message
+from app.telegram.owner_panel import (
+    cancel_broadcast,
+    handle_broadcast_confirmation,
+    owner_panel,
+    start_broadcast,
+)
 
 
-def build_application(token: str, ai_provider=None) -> Application:
-    """Create Telegram application and attach the optional AI provider."""
+def build_application(
+    token: str,
+    ai_provider=None,
+    *,
+    owner_ids: tuple[int, ...] = (),
+    chat_registry=None,
+) -> Application:
+    """Create Telegram application and attach brain, registry, and owner tools."""
     if not token.strip():
         raise ValueError("Telegram bot token cannot be empty.")
 
     application = Application.builder().token(token.strip()).build()
     application.bot_data["ai_provider"] = ai_provider
+    application.bot_data["owner_ids"] = owner_ids
+    application.bot_data["chat_registry"] = chat_registry
+
+    application.add_handler(CommandHandler("owner", owner_panel))
+    application.add_handler(CommandHandler("cancel", cancel_broadcast))
+    application.add_handler(
+        CallbackQueryHandler(start_broadcast, pattern=r"^owner:broadcast$")
+    )
+    application.add_handler(
+        CallbackQueryHandler(
+            handle_broadcast_confirmation,
+            pattern=r"^owner:broadcast:(confirm|cancel)$",
+        )
+    )
     application.add_handler(MessageHandler(filters.ALL, handle_message))
     return application
