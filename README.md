@@ -2,36 +2,82 @@
 
 Modular Telegram personality and game platform.
 
-## Project status
+## Current implementation status
 
-**Phase 1: Foundation, configuration, and logging.** Complete as a starting foundation.
+- Foundation, validated configuration, and console/rotating-file logging are present.
+- Telegram polling entry point and a temporary message-acknowledgement handler are present.
+- Personality instructions and prompt regression checks are present.
+- Gemini/Groq provider integration, persistent memory, media processing, games, and owner controls are **not implemented yet**. The current Telegram handler does not generate AI replies.
 
-**Phase 2: Telegram connectivity test.** The application entry point and a catch-all human-message handler are in place. During this temporary test phase, OLIVIA acknowledges incoming human messages, including messages with media. The AI brain and personality are not connected yet.
+## Deployment targets
 
-## Principles
+The same codebase supports Heroku and VPS deployments. Run only one active instance of the Telegram polling bot for a given bot token; multiple long-polling instances can cause Telegram getUpdates conflicts.
 
-- One central brain, personality, and memory architecture.
-- Telegram groups and private chats share consistent behaviour while private data remains access-controlled.
-- Modular, testable Python code.
-- Gemini primary and Groq fallback are planned; provider integration is not implemented yet.
-- Games, voice, and media have dedicated module boundaries from the beginning.
-- Secrets belong in a local `.env` file and must never be committed.
+### Heroku: Python buildpack
 
-## Setup
+1. Create a Heroku app and connect this GitHub repository.
+2. Set Config Vars using the variable names in `.env.example`.
+3. Deploy the `main` branch.
+4. In Resources, enable the `worker` process declared in `Procfile`.
+5. Check worker logs. The current bot sends a temporary test acknowledgement only.
 
-1. Use Python 3.12.
-2. Create and activate a virtual environment.
-3. Install dependencies: `pip install -r requirements.txt`.
-4. Copy `.env.example` to `.env` and add the Telegram bot token locally.
-5. Keep the real `.env` file off GitHub.
-6. Start the test bot with `python -m app.main`.
+### Heroku: Container Stack
 
-## Tests
+The repository includes `heroku.yml`. Select the Container Stack for the Heroku app, set the same Config Vars, and deploy. The worker command is `python -m app.main`. The Docker image uses the same `Dockerfile` as VPS deployment.
 
-Run the checks from the repository root:
+### VPS: Docker Compose
+
+1. Install Docker Engine and the Docker Compose plugin on the VPS.
+2. Clone this repository on the VPS.
+3. Copy `.env.example` to `.env` and fill in real values. Never commit or share this file.
+4. Start the worker with `docker compose up -d --build`.
+5. Inspect output with `docker compose logs -f olivia`.
+6. Stop it with `docker compose down`.
+
+Docker Compose restarts the worker after a crash and stores the container's log directory in a named volume. MongoDB is planned as the persistent data store; local container storage must not be treated as the bot's long-term memory database.
+
+## Configuration
+
+Required to start the current Telegram test worker:
+
+- `TELEGRAM_BOT_TOKEN`
+
+Optional until their corresponding modules are implemented:
+
+- `GEMINI_API_KEY`
+- `GROQ_API_KEY`
+- `MONGODB_URI`
+- `MONGODB_DATABASE`
+- `SUDO_USER_IDS`
+- `LOG_LEVEL`
+- `TIMEZONE`
+
+Keep real credentials in the hosting provider's secret/configuration settings or in a local `.env` file. Never commit credentials.
+
+## Local development
+
+Use Python 3.12:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env
+python -m app.main
+```
+
+Run tests:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-The configuration loader validates timezone, log level, and owner ID formatting. The logging service writes to the console and a rotating `logs/olivia.log` file. The Telegram test handler acknowledges each incoming human message. It intentionally does not generate AI replies yet; that comes after Telegram connectivity is verified.
+## Architecture commitments
+
+- One central brain, personality, and memory architecture.
+- Gemini primary and Groq fallback behind one provider manager.
+- MongoDB Atlas for persistent memory and conversation context.
+- Private-chat information must never leak into groups or other users' chats.
+- Separate modules for Telegram, personality, media, voice, games, memory, and database.
+- Image, audio/voice-note, and video understanding must be implemented as real media-processing pipelines. Prompt instructions alone do not provide media capabilities.
+- Secrets stay outside Git.
