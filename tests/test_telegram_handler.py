@@ -10,7 +10,7 @@ class TelegramHandlerTests(unittest.TestCase):
         reply = build_test_reply()
         self.assertIn("MESSAGE MIL GAYA", reply)
         self.assertIn("TELEGRAM CONNECTION SAHI HAI", reply)
-        self.assertIn("AI BRAIN ABHI CONNECT NAHI HUA", reply)
+        self.assertIn("AI BRAIN CONFIGURE NAHI HAI", reply)
 
 
 if __name__ == "__main__":
