@@ -1,2 +1,3 @@
-# Core dependencies only. Feature-specific dependencies will be added with their modules.
+# Core application dependencies.
 python-dotenv>=1.0,<2.0
+python-telegram-bot>=21,<23
