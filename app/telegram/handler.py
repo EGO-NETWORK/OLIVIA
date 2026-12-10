@@ -16,12 +16,12 @@ async def handle_message(
     update: Update,
     context: ContextTypes.DEFAULT_TYPE,
 ) -> None:
-    """Acknowledge each incoming human message during connectivity testing."""
+    """Acknowledge incoming human messages during connectivity testing."""
     del context
     message = update.effective_message
     user = update.effective_user
 
-    if message is None or user is None or user.is_bot:
+    if message is None or (user is not None and user.is_bot):
         return
 
     await message.reply_text(build_test_reply())
