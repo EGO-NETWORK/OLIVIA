@@ -5,3 +5,6 @@ python-telegram-bot>=21,<23
 # AI providers: Gemini primary, Groq fallback.
 google-genai>=1.0,<2.0
 groq>=0.11,<1.0
+
+# Async MongoDB chat registry for owner broadcasts.
+pymongo>=4.9,<5.0
