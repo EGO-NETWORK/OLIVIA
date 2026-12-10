@@ -4,7 +4,9 @@ Modular Telegram personality and game platform.
 
 ## Project status
 
-**Phase 1: Foundation, configuration, and logging.** The initial package structure, validated configuration loader, and application logging are in place. Telegram runtime, AI provider integration, database connections, and game features are not implemented yet.
+**Phase 1: Foundation, configuration, and logging.** Complete as a starting foundation.
+
+**Phase 2: Telegram connectivity test.** The application entry point and a catch-all human-message handler are in place. During this temporary test phase, OLIVIA acknowledges incoming human messages, including messages with media. The AI brain and personality are not connected yet.
 
 ## Principles
 
@@ -20,17 +22,16 @@ Modular Telegram personality and game platform.
 1. Use Python 3.12.
 2. Create and activate a virtual environment.
 3. Install dependencies: `pip install -r requirements.txt`.
-4. Copy `.env.example` to `.env` and fill in credentials locally.
+4. Copy `.env.example` to `.env` and add the Telegram bot token locally.
 5. Keep the real `.env` file off GitHub.
+6. Start the test bot with `python -m app.main`.
 
-## Configuration and logging checks
+## Tests
 
-Run the configuration tests from the repository root:
+Run the checks from the repository root:
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-The configuration loader reads environment variables and validates timezone, log level, and owner ID formatting. Service credentials are checked only when the related feature is started, so the project can be inspected and tested before API credentials are added. The logging service writes readable messages to the console and to a rotating `logs/olivia.log` file. Repeated setup does not add duplicate handlers.
-
-The bot cannot run yet. Telegram handlers and the application entry point will be added in a later phase.
+The configuration loader validates timezone, log level, and owner ID formatting. The logging service writes to the console and a rotating `logs/olivia.log` file. The Telegram test handler acknowledges each incoming human message. It intentionally does not generate AI replies yet; that comes after Telegram connectivity is verified.
