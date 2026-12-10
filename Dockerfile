@@ -1,4 +1,4 @@
-# Minimal Python container foundation; runtime command will be added with the application entry point.
+# Shared container image for VPS Docker deployments and Heroku Container Stack.
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -11,4 +11,5 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-# Application startup command will be defined when the bot entry point is implemented.
+# Telegram is a worker process; it does not expose an HTTP port.
+CMD ["python", "-m", "app.main"]
