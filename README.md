@@ -7,7 +7,7 @@ Modular Telegram personality and game platform.
 - Foundation, validated configuration, and console/rotating-file logging are present.
 - Telegram polling entry point and a temporary message-acknowledgement handler are present.
 - Personality instructions and prompt regression checks are present.
-- Gemini/Groq provider integration, persistent memory, media processing, games, and owner controls are **not implemented yet**. The current Telegram handler does not generate AI replies.
+- Gemini-primary/Groq-fallback **text** provider manager is connected to Telegram text messages. Image/audio/video processing, persistent memory, games, and owner controls are **not implemented yet**. Non-text media currently receives an honest not-yet-supported response.
 
 ## Deployment targets
 
@@ -19,7 +19,7 @@ The same codebase supports Heroku and VPS deployments. Run only one active insta
 2. Set Config Vars using the variable names in `.env.example`.
 3. Deploy the `main` branch.
 4. In Resources, enable the `worker` process declared in `Procfile`.
-5. Check worker logs. The current bot sends a temporary test acknowledgement only.
+5. Check worker logs. The bot uses Gemini for text replies when configured and falls back to Groq if Gemini fails. Without either key, it remains in test-reply mode.
 
 ### Heroku: Container Stack
 
@@ -42,10 +42,13 @@ Required to start the current Telegram test worker:
 
 - `TELEGRAM_BOT_TOKEN`
 
-Optional until their corresponding modules are implemented:
+Required for AI-generated text replies (at least one provider key; both are recommended for fallback):
 
 - `GEMINI_API_KEY`
 - `GROQ_API_KEY`
+
+Optional until their corresponding modules are implemented:
+
 - `MONGODB_URI`
 - `MONGODB_DATABASE`
 - `SUDO_USER_IDS`
