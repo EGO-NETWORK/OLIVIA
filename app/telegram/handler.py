@@ -30,6 +30,27 @@ async def handle_message(
     if message is None or (user is not None and user.is_bot):
         return
 
+    registry = context.application.bot_data.get("chat_registry")
+    if registry is not None and update.effective_chat is not None:
+        try:
+            await registry.register(
+                update.effective_chat.id,
+                update.effective_chat.type,
+            )
+        except Exception:
+            logger.exception("Could not register chat for owner broadcasts.")
+
+    if (
+        user is not None
+        and update.effective_chat is not None
+        and update.effective_chat.type == "private"
+        and context.user_data.get("awaiting_broadcast_draft")
+    ):
+        from app.telegram.owner_panel import capture_broadcast_draft
+
+        await capture_broadcast_draft(update, context)
+        return
+
     ai_provider = context.application.bot_data.get("ai_provider")
 
     if message.text:
