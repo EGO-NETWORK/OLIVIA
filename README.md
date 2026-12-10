@@ -49,7 +49,7 @@ Required for AI-generated text replies (at least one provider key; both are reco
 
 Optional until their corresponding modules are implemented:
 
-- `MONGODB_URI`
+- `MONGODB_URI` (required for chat registration and owner broadcasts)
 - `MONGODB_DATABASE`
 - `SUDO_USER_IDS`
 - `LOG_LEVEL`
@@ -82,5 +82,7 @@ python -m unittest discover -s tests -v
 - MongoDB Atlas for persistent memory and conversation context.
 - Private-chat information must never leak into groups or other users' chats.
 - Separate modules for Telegram, personality, media, voice, games, memory, and database.
+- Owner panel: `/owner` in the owner's private chat; broadcast drafts require an explicit confirmation before sending.
+- Broadcast recipients are chats that have interacted with OLIVIA and are stored in MongoDB. This is not a public Telegram-wide broadcast directory.
 - Image, audio/voice-note, and video understanding must be implemented as real media-processing pipelines. Prompt instructions alone do not provide media capabilities.
 - Secrets stay outside Git.
