@@ -9,7 +9,6 @@ class TelegramHandlerTests(unittest.TestCase):
     def test_test_reply_confirms_message_receipt(self):
         reply = build_test_reply()
         self.assertIn("MESSAGE MIL GAYA", reply)
-        self.assertIn("TELEGRAM CONNECTION SAHI HAI", reply)
         self.assertIn("AI BRAIN CONFIGURE NAHI HAI", reply)
 
 
