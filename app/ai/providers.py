@@ -111,7 +111,7 @@ class AIProviderManager:
             "one-time questions, passwords, API keys, financial credentials, sensitive intimate "
             "details, or guesses. Never infer. Maximum 5 items. Use stable keys. "
             "If nothing qualifies, return {\"memories\":[]}."
-            "\\nUSER MESSAGE:\\n" + user_text
+            "\nUSER MESSAGE:\n" + user_text
         )
         raw = ""
         if self.gemini_client is not None:
@@ -139,7 +139,7 @@ class AIProviderManager:
         try:
             cleaned = raw
             if cleaned.startswith("```"):
-                cleaned = cleaned.split("\\n", 1)[-1].rsplit("```", 1)[0].strip()
+                cleaned = cleaned.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
             payload = json.loads(cleaned)
         except (json.JSONDecodeError, TypeError, ValueError):
             self.logger.warning("OLIVIA memory extraction returned no valid JSON.")
