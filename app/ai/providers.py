@@ -53,7 +53,7 @@ class AIProviderManager:
             try:
                 response = await self.gemini_client.aio.models.generate_content(
                     model="gemini-2.5-flash",
-                    contents=(f"RELEVANT OLIVIA MEMORY:\\n{memory_context}\\n\\n" if memory_context else "") + user_text,
+                    contents=(f"RELEVANT OLIVIA MEMORY:\n{memory_context}\n\n" if memory_context else "") + user_text,
                     config={
                         "system_instruction": OLIVIA_SYSTEM_PROMPT,
                         "temperature": 0.8,
@@ -73,7 +73,7 @@ class AIProviderManager:
                     model="llama-3.3-70b-versatile",
                     messages=[
                         {"role": "system", "content": OLIVIA_SYSTEM_PROMPT},
-                        {"role": "user", "content": (f"RELEVANT OLIVIA MEMORY:\\n{memory_context}\\n\\n" if memory_context else "") + user_text},
+                        {"role": "user", "content": (f"RELEVANT OLIVIA MEMORY:\n{memory_context}\n\n" if memory_context else "") + user_text},
                     ],
                     temperature=0.8,
                 )
