@@ -47,5 +47,24 @@ class GameCenterTests(unittest.TestCase):
         self.assertIn("/bal", text)
 
 
+    def test_bank_open_costs_five_hundred_once(self):
+        result = center.open_bank(FakeUser())
+        self.assertIn("ᴏᴘᴇɴᴇᴅ", result)
+        self.assertEqual(center.player(FakeUser())[1], 500)
+        self.assertIn("already open", center.open_bank(FakeUser()).lower())
+
+    def test_deposit_and_withdraw(self):
+        center.open_bank(FakeUser())
+        self.assertIn("successful", center.move_money(FakeUser(), 200, True).lower())
+        self.assertEqual(center.player(FakeUser())[1:3], (300, 200))
+        self.assertIn("successful", center.move_money(FakeUser(), 50, False).lower())
+        self.assertEqual(center.player(FakeUser())[1:3], (350, 150))
+
+    def test_bank_requires_account_and_rejects_invalid_amount(self):
+        self.assertIn("open", center.move_money(FakeUser(), 50, True).lower())
+        center.open_bank(FakeUser())
+        self.assertIn("valid", center.move_money(FakeUser(), 0, True).lower())
+
+
 if __name__ == "__main__":
     unittest.main()
