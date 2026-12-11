@@ -93,6 +93,11 @@ class AIProviderManager:
                 failures.append(f"Groq: {type(exc).__name__}")
 
 
+        if not failures:
+            raise AIProviderError("No AI provider is configured.")
+        raise AIProviderError("All configured AI providers failed (" + ", ".join(failures) + ").")
+
+
     async def extract_memories(self, user_text: str) -> list[dict[str, str]]:
         """Extract only durable, useful facts from one user message."""
         if not user_text.strip():
@@ -131,6 +136,3 @@ class AIProviderManager:
                 memories.append({"key": key, "content": content})
         return memories
 
-        if not failures:
-            raise AIProviderError("No AI provider is configured.")
-        raise AIProviderError("All configured AI providers failed (" + ", ".join(failures) + ").")
