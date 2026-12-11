@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pymongo import AsyncMongoClient
 
+from app.games.repositories.economy_repository import EconomyRepository
 from app.games.repositories.player_repository import PlayerRepository
 
 
@@ -18,6 +19,11 @@ class GameStore:
         self.players = PlayerRepository(database["game_players"])
         self.transactions = database["game_transactions"]
         self.balances = database["game_balances"]
+        self.economy = EconomyRepository(
+            self._client,
+            self.balances,
+            self.transactions,
+        )
 
     async def initialize(self) -> None:
         """Create required indexes before game handlers are enabled."""
