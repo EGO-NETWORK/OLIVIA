@@ -47,6 +47,30 @@ class GameCenterTests(unittest.TestCase):
         self.assertIn("/bal", text)
 
 
+    def test_game_event_notifications_mention_both_players(self):
+        actor = type("User", (), {"id": 11, "first_name": "Raj"})()
+        target = type("User", (), {"id": 22, "first_name": "Aliza"})()
+        message = center.event_notification("gift", actor, target, item="Teddy")
+        self.assertIn('tg://user?id=11', message)
+        self.assertIn('tg://user?id=22', message)
+        self.assertIn("ᴛᴇᴅᴅʏ", message.lower())
+
+    def test_event_notification_escapes_user_supplied_item(self):
+        actor = type("User", (), {"id": 11, "first_name": "Raj"})()
+        target = type("User", (), {"id": 22, "first_name": "Aliza"})()
+        message = center.event_notification("gift", actor, target, item="<script>")
+        self.assertIn("&lt;script&gt;", message)
+        self.assertNotIn("<script>", message)
+
+    def test_protection_notifications_have_styled_player_mentions(self):
+        actor = type("User", (), {"id": 11, "first_name": "Raj"})()
+        target = type("User", (), {"id": 22, "first_name": "Aliza"})()
+        active = center.event_notification("protection", actor, duration="1D")
+        blocked = center.event_notification("protection_blocked", actor, target)
+        self.assertIn('tg://user?id=11', active)
+        self.assertIn('tg://user?id=11', blocked)
+        self.assertIn('tg://user?id=22', blocked)
+
     def test_bank_open_costs_five_hundred_once(self):
         result = center.open_bank(FakeUser())
         self.assertIn("ᴏᴘᴇɴᴇᴅ", result)
