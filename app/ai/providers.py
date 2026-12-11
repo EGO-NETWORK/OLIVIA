@@ -42,8 +42,8 @@ class AIProviderManager:
     def is_configured(self) -> bool:
         return self.gemini_client is not None or self.groq_client is not None
 
-    async def generate_text(self, user_text: str) -> str:
-        """Generate a reply, trying Gemini before Groq."""
+    async def generate_text(self, user_text: str, *, memory_context: str = "") -> str:
+        """Generate a reply, trying Gemini before Groq, with retrieved memory."""
         if not user_text.strip():
             raise ValueError("user_text cannot be empty.")
 
@@ -53,7 +53,7 @@ class AIProviderManager:
             try:
                 response = await self.gemini_client.aio.models.generate_content(
                     model="gemini-2.5-flash",
-                    contents=user_text,
+                    contents=(f"RELEVANT OLIVIA MEMORY:\\n{memory_context}\\n\\n" if memory_context else "") + user_text,
                     config={
                         "system_instruction": OLIVIA_SYSTEM_PROMPT,
                         "temperature": 0.8,
@@ -73,7 +73,7 @@ class AIProviderManager:
                     model="llama-3.3-70b-versatile",
                     messages=[
                         {"role": "system", "content": OLIVIA_SYSTEM_PROMPT},
-                        {"role": "user", "content": user_text},
+                        {"role": "user", "content": (f"RELEVANT OLIVIA MEMORY:\\n{memory_context}\\n\\n" if memory_context else "") + user_text},
                     ],
                     temperature=0.8,
                 )
