@@ -16,6 +16,7 @@ class MemoryStore:
             raise ValueError("MONGODB_URI is required for OLIVIA memory.")
         self._client = AsyncMongoClient(uri.strip(), serverSelectionTimeoutMS=5000)
         self._collection = self._client[database_name]["olivia_memory"]
+        self._indexes_ready = False
 
     async def ensure_indexes(self) -> None:
         """Create indexes used by memory lookup and de-duplication."""
@@ -62,7 +63,7 @@ class MemoryStore:
         self, query: str, *, owner_id: int | None = None, limit: int = 8
     ) -> list[dict[str, Any]]:
         """Search shared facts and, when identified, the requesting user's private facts."""
-        terms = query.strip()
+        if not self._indexes_ready:\n            await self.ensure_indexes()\n        terms = query.strip()
         if not terms:
             return []
         if not 1 <= limit <= 20:
