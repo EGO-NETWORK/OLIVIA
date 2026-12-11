@@ -51,11 +51,11 @@ class GameCenterTests(unittest.TestCase):
         result = center.open_bank(FakeUser())
         self.assertIn("ᴏᴘᴇɴᴇᴅ", result)
         self.assertEqual(center.player(FakeUser())[1], 500)
-        self.assertIn("already open", center.open_bank(FakeUser()).lower())
+        self.assertIn("ᴀʟʀᴇᴀᴅʏ", center.open_bank(FakeUser()).lower())
 
     def test_deposit_and_withdraw(self):
         center.open_bank(FakeUser())
-        self.assertIn("successful", center.move_money(FakeUser(), 200, True).lower())
+        self.assertIn("sᴜᴄᴄᴇss", center.move_money(FakeUser(), 200, True).lower())
         self.assertEqual(center.player(FakeUser())[1:3], (300, 200))
         self.assertIn("successful", center.move_money(FakeUser(), 50, False).lower())
         self.assertEqual(center.player(FakeUser())[1:3], (350, 150))
