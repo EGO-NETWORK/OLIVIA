@@ -57,13 +57,42 @@ class GameCenterTests(unittest.TestCase):
         center.open_bank(FakeUser())
         self.assertIn("sᴜᴄᴄᴇss", center.move_money(FakeUser(), 200, True).lower())
         self.assertEqual(center.player(FakeUser())[1:3], (300, 200))
-        self.assertIn("successful", center.move_money(FakeUser(), 50, False).lower())
+        self.assertIn("sᴜᴄᴄᴇssғᴜʟ", center.move_money(FakeUser(), 50, False).lower())
         self.assertEqual(center.player(FakeUser())[1:3], (350, 150))
 
     def test_bank_requires_account_and_rejects_invalid_amount(self):
-        self.assertIn("open", center.move_money(FakeUser(), 50, True).lower())
+        self.assertIn("ᴏᴘᴇɴ", center.move_money(FakeUser(), 50, True).lower())
         center.open_bank(FakeUser())
-        self.assertIn("valid", center.move_money(FakeUser(), 0, True).lower())
+        self.assertIn("ᴠᴀʟɪᴅ", center.move_money(FakeUser(), 0, True).lower())
+
+    def test_deposit_rejects_insufficient_wallet(self):
+        center.open_bank(FakeUser())
+        result = center.move_money(FakeUser(), 501, True)
+        self.assertIn("ɪɴsᴜғғɪᴄɪᴇɴᴛ", result.lower())
+        self.assertEqual(center.player(FakeUser())[1:3], (500, 0))
+
+    def test_withdraw_rejects_insufficient_bank(self):
+        center.open_bank(FakeUser())
+        result = center.move_money(FakeUser(), 1, False)
+        self.assertIn("ɪɴsᴜғғɪᴄɪᴇɴᴛ", result.lower())
+        self.assertEqual(center.player(FakeUser())[1:3], (500, 0))
+
+    def test_bank_migration_preserves_existing_player_data(self):
+        center.player(FakeUser())
+        with center.connect() as conn:
+            conn.execute(
+                "UPDATE players SET wallet=725, bank=140, kills=3, robberies=2 WHERE uid=?",
+                (FakeUser.id,),
+            )
+        with center.connect() as conn:
+            center.ensure_bank_columns(conn)
+            columns = {row[1] for row in conn.execute("PRAGMA table_info(players)")}
+            self.assertIn("bank_open", columns)
+            row = conn.execute(
+                "SELECT wallet, bank, kills, robberies, bank_open FROM players WHERE uid=?",
+                (FakeUser.id,),
+            ).fetchone()
+        self.assertEqual(row, (725, 140, 3, 2, 0))
 
 
 if __name__ == "__main__":
