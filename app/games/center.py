@@ -1,6 +1,7 @@
 """OLIVIA game centre dashboard and player account foundation."""
 from pathlib import Path
 import sqlite3
+from html import escape
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
 
@@ -108,7 +109,6 @@ async def callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 def player_mention(user):
     """Return a safe Telegram HTML mention for a user object."""
-    from html import escape
     name = escape(getattr(user, "first_name", None) or getattr(user, "full_name", None) or "Player")
     return f'<a href="tg://user?id={int(user.id)}">{name}</a>'
 
