@@ -99,28 +99,49 @@ class AIProviderManager:
 
 
     async def extract_memories(self, user_text: str) -> list[dict[str, str]]:
-        """Extract only durable, useful facts from one user message."""
+        """Extract durable facts using a dedicated JSON-only provider prompt."""
         if not user_text.strip():
             return []
+
         instruction = (
-            "You are OLIVIA's memory extractor. Analyze ONLY the user's message below. "
-            "Return strict JSON with this exact shape: {\"memories\":[{\"key\":\"stable_short_key\","
-            "\"content\":\"concise factual memory\"}]}. Return an empty memories array "
-            "when nothing durable should be remembered. Save only lasting preferences, "
-            "important personal facts, ongoing plans, commitments, and explicit corrections. "
-            "Do not save greetings, jokes, one-time questions, temporary status, passwords, "
-            "API keys, financial credentials, highly sensitive intimate details, or guesses. "
-            "Do not infer facts. Use the user's own clear statements only. Maximum 5 memories. "
-            "Keys must be stable and reusable so corrections update an existing memory. "
-            "USER MESSAGE:\n" + user_text
+            "Extract durable memories from the user's message only. Return JSON only, "
+            'with shape {"memories":[{"key":"stable_short_key","content":"factual memory"}]}. '
+            "Store lasting preferences, important personal facts, ongoing plans, commitments, "
+            "and explicit corrections only. Do not store greetings, jokes, temporary status, "
+            "one-time questions, passwords, API keys, financial credentials, sensitive intimate "
+            "details, or guesses. Never infer. Maximum 5 items. Use stable keys. "
+            "If nothing qualifies, return {\"memories\":[]}."
+            "\\nUSER MESSAGE:\\n" + user_text
         )
+        raw = ""
+        if self.gemini_client is not None:
+            try:
+                response = await self.gemini_client.aio.models.generate_content(
+                    model="gemini-2.5-flash",
+                    contents=instruction,
+                    config={"temperature": 0.1},
+                )
+                raw = (getattr(response, "text", None) or "").strip()
+            except Exception as exc:
+                self.logger.warning("Gemini memory extraction failed: %s", exc)
+        if not raw and self.groq_client is not None:
+            try:
+                response = await self.groq_client.chat.completions.create(
+                    model="llama-3.3-70b-versatile",
+                    messages=[{"role": "system", "content": "Return valid JSON only. Follow the extraction instructions exactly."},
+                              {"role": "user", "content": instruction}],
+                    temperature=0.1,
+                )
+                choices = getattr(response, "choices", None) or []
+                raw = (getattr(getattr(choices[0], "message", None), "content", None) or "").strip() if choices else ""
+            except Exception:
+                self.logger.exception("Groq memory extraction fallback failed.")
         try:
-            raw = await self.generate_text(instruction)
-            cleaned = raw.strip()
+            cleaned = raw
             if cleaned.startswith("```"):
-                cleaned = cleaned.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
+                cleaned = cleaned.split("\\n", 1)[-1].rsplit("```", 1)[0].strip()
             payload = json.loads(cleaned)
-        except (AIProviderError, json.JSONDecodeError, TypeError, ValueError):
+        except (json.JSONDecodeError, TypeError, ValueError):
             self.logger.warning("OLIVIA memory extraction returned no valid JSON.")
             return []
         entries = payload.get("memories", []) if isinstance(payload, dict) else []
@@ -130,12 +151,10 @@ class AIProviderManager:
         for entry in entries[:5]:
             if not isinstance(entry, dict):
                 continue
-            key = entry.get("key")
-            content = entry.get("content")
-            if not isinstance(key, str) or not isinstance(content, str):
-                continue
-            key, content = key.strip()[:120], content.strip()[:1000]
-            if key and content:
-                memories.append({"key": key, "content": content})
+            key, value = entry.get("key"), entry.get("content")
+            if isinstance(key, str) and isinstance(value, str):
+                key, value = key.strip()[:120], value.strip()[:1000]
+                if key and value:
+                    memories.append({"key": key, "content": value})
         return memories
 
