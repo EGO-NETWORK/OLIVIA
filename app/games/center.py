@@ -1,14 +1,101 @@
+"""OLIVIA game centre dashboard and player account foundation."""
+from pathlib import Path
+import sqlite3
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
 from telegram.ext import ContextTypes
-import sqlite3
-from pathlib import Path
-DB=Path('data/olivia_game.sqlite3'); DB.parent.mkdir(parents=True,exist_ok=True)
-def player(u):
- c=sqlite3.connect(DB); c.execute('CREATE TABLE IF NOT EXISTS players(uid INTEGER PRIMARY KEY,name TEXT,wallet INTEGER DEFAULT 300,bank INTEGER DEFAULT 0,kills INTEGER DEFAULT 0,robberies INTEGER DEFAULT 0)'); c.execute('INSERT OR IGNORE INTO players(uid,name) VALUES(?,?)',(u.id,u.full_name)); c.commit(); row=c.execute('SELECT name,wallet,bank,kills,robberies FROM players WHERE uid=?',(u.id,)).fetchone(); c.close(); return row
-def home():
- return InlineKeyboardMarkup([[InlineKeyboardButton('𝐏ʀᴏғɪʟᴇ & 𝐖ᴀʟʟᴇᴛ',callback_data='ol:profile'),InlineKeyboardButton('𝐁ᴀɴᴋ & 𝐏ʀᴏᴛᴇᴄᴛ',callback_data='ol:bank')],[InlineKeyboardButton('𝐂ʀɪᴍᴇ & 𝐁ᴏᴜɴᴛʏ',callback_data='ol:crime'),InlineKeyboardButton('𝐕ᴇʜɪᴄʟᴇs',callback_data='ol:vehicles')],[InlineKeyboardButton('𝐕ᴀᴜʟᴛ & 𝐆ɪғᴛs',callback_data='ol:vault'),InlineKeyboardButton('𝐌ɪɴɪ 𝐆ᴀᴍᴇs',callback_data='ol:games')]])
-async def start(update:Update,context:ContextTypes.DEFAULT_TYPE):
- n,w,b,k,r=player(update.effective_user); msg='💙 𝐇ɪ '+n+'! 𝐖ᴇʟᴄᴏᴍᴇ ᴛᴏ 𝐎ʟɪᴠɪᴀ.\n\n📊 𝐘ᴏᴜʀ sᴛᴀᴛs\n💰 Balance: $'+str(w)+'\n🏦 Bank: $'+str(b)+'\n🔪 Kills: '+str(k)+'\n🎯 Robberies: '+str(r)+'\n\n🕹️ /bal • /pfp • /daily\n🛡️ /protect 1d • /protect 2d\n⚔️ /kill • /rob\n\n👇 𝐂ʜᴏᴏsᴇ ᴀ ᴄᴀᴛᴇɢᴏʀʏ'; await update.message.reply_text(msg,reply_markup=home())
-async def callback(update:Update,context:ContextTypes.DEFAULT_TYPE):
- q=update.callback_query; await q.answer(); s=q.data.split(':')[1]; n,w,b,k,r=player(q.from_user)
- texts={'profile':'👤 𝐏ʀᴏғɪʟᴇ\n'+n+'\n💰 Wallet: $'+str(w)+'\n🏦 Bank: $'+str(b)+'\n🔪 Kills: '+str(k)+'\n💥 Robberies: '+str(r),'bank':'🏦 𝐁ᴀɴᴋ\n/bank - open account ($500)\n/deposit 500\n/withdraw 200\n/protect 1d\n/protect 2d','crime':'⚔️ 𝐂ʀɪᴍᴇ\n/rob\n/kill\n/bounty','vehicles':'🚘 𝐕ᴇʜɪᴄʟᴇs\n/vehicles\n/garage\n/sellvehicle','vault':'🎁 𝐕ᴀᴜʟᴛ & 𝐆ɪғᴛs\n/vault\n/gifts\n/top','games':'🕹️ 𝐌ɪɴɪ 𝐆ᴀᴍᴇs\n/dice • /dart\n/basketball • /bowling\n/slot • /riddle • /gk • /anime'}; await q.edit_message_text(texts.get(s,'Choose a category'),reply_markup=home())
+
+DB = Path("data/olivia_game.sqlite3")
+DB.parent.mkdir(parents=True, exist_ok=True)
+
+MENUS = {
+    "profile": ("👤 𝐏ʀᴏғɪʟᴇ & 𝐖ᴀʟʟᴇᴛ", [("𝐌ʏ 𝐏ʀᴏғɪʟᴇ", "profile"), ("𝐖ᴀʟʟᴇᴛ 𝐁ᴀʟᴀɴᴄᴇ", "balance")]),
+    "bank": ("🏦 𝐁ᴀɴᴋ & 𝐏ʀᴏᴛᴇᴄᴛɪᴏɴ", [("𝐁ᴀɴᴋ 𝐀ᴄᴄᴏᴜɴᴛ", "bank_info"), ("𝐃ᴇᴘᴏsɪᴛ / 𝐖ɪᴛʜᴅʀᴀᴡ", "bank_info"), ("𝐏ʀᴏᴛᴇᴄᴛɪᴏɴ", "protect_info")]),
+    "crime": ("⚔️ 𝐂ʀɪᴍᴇ & 𝐁ᴏᴜɴᴛʏ", [("𝐑ᴏʙʙᴇʀʏ", "crime_info"), ("𝐊ɪʟʟs", "crime_info"), ("𝐁ᴏᴜɴᴛʏ", "bounty_info")]),
+    "vehicles": ("🚘 𝐕ᴇʜɪᴄʟᴇs", [("𝐕ᴇʜɪᴄʟᴇ sʜᴏᴘ", "vehicle_info"), ("𝐌ʏ 𝐆ᴀʀᴀɢᴇ", "vehicle_info")]),
+    "vault": ("🎁 𝐕ᴀᴜʟᴛ & 𝐆ɪғᴛs", [("𝐆ɪғᴛ 𝐕ᴀᴜʟᴛ", "vault_info"), ("𝐆ɪғᴛs", "vault_info"), ("𝐑ᴀɴᴋɪɴɢ", "ranking_info")]),
+    "games": ("🎮 𝐌ɪɴɪ 𝐆ᴀᴍᴇs", [("🎲 𝐃ɪᴄᴇ", "games_info"), ("🎯 𝐃ᴀʀᴛ", "games_info"), ("🏀 𝐁ᴀsᴋᴇᴛʙᴀʟʟ", "games_info"), ("🎳 𝐁ᴏᴡʟɪɴɢ", "games_info"), ("🎰 𝐒ʟᴏᴛ", "games_info"), ("🧩 𝐑ɪᴅᴅʟᴇs / 𝐆𝐊 / 𝐀ɴɪᴍᴇ", "games_info")]),
+}
+INFO = {
+    "bank_info": "🏦 𝐁ᴀɴᴋ & 𝐏ʀᴏᴛᴇᴄᴛɪᴏɴ\n/bank - Open account ($500)\n/deposit <amount>\n/withdraw <amount>\n/protect 1d ($150)\n/protect 2d ($200)",
+    "protect_info": "🛡️ 𝐏ʀᴏᴛᴇᴄᴛɪᴏɴ\n/protect 1d - $150\n/protect 2d - $200\nProtection expires automatically.",
+    "crime_info": "⚔️ 𝐂ʀɪᴍᴇ\n/rob - Attempt a robbery\n/kill - Challenge a player\n/revive - Return to the game ($299)",
+    "bounty_info": "🎯 𝐁ᴏᴜɴᴛʏ\n/bounty - View bounty details\nMinimum $1,000 • Expires in 24 hours.",
+    "vehicle_info": "🚘 𝐕ᴇʜɪᴄʟᴇs\nShop, garage, buying, selling and gifting.",
+    "vault_info": "🎁 𝐕ᴀᴜʟᴛ & 𝐆ɪғᴛs\nGift items are stored separately from vehicles.",
+    "ranking_info": "🏆 𝐑ᴀɴᴋɪɴɢ\nPlayer rankings use combined game activity.",
+    "games_info": "🎮 𝐌ɪɴɪ 𝐆ᴀᴍᴇs\nDice • Dart • Basketball • Bowling • Slot\nRiddles • GK • Anime Quiz",
+}
+
+def connect():
+    c = sqlite3.connect(DB, timeout=15)
+    c.execute("PRAGMA journal_mode=WAL")
+    c.execute("""CREATE TABLE IF NOT EXISTS players (
+        uid INTEGER PRIMARY KEY, name TEXT NOT NULL,
+        wallet INTEGER NOT NULL DEFAULT 1000, bank INTEGER NOT NULL DEFAULT 0,
+        kills INTEGER NOT NULL DEFAULT 0, robberies INTEGER NOT NULL DEFAULT 0
+    )""")
+    c.commit()
+    return c
+
+def player(user):
+    with connect() as c:
+        # Existing balances are preserved; only new players get $1,000.
+        c.execute("INSERT OR IGNORE INTO players(uid,name,wallet) VALUES(?,?,1000)", (user.id,user.full_name))
+        c.execute("UPDATE players SET name=? WHERE uid=?", (user.full_name,user.id))
+        return c.execute("SELECT name,wallet,bank,kills,robberies FROM players WHERE uid=?", (user.id,)).fetchone()
+
+def home_keyboard():
+    return InlineKeyboardMarkup([
+        [InlineKeyboardButton("👤 𝐏ʀᴏғɪʟᴇ & 𝐖ᴀʟʟᴇᴛ",callback_data="ol:profile"), InlineKeyboardButton("🏦 𝐁ᴀɴᴋ & 𝐏ʀᴏᴛᴇᴄᴛ",callback_data="ol:bank")],
+        [InlineKeyboardButton("⚔️ 𝐂ʀɪᴍᴇ & 𝐁ᴏᴜɴᴛʏ",callback_data="ol:crime"), InlineKeyboardButton("🚘 𝐕ᴇʜɪᴄʟᴇs",callback_data="ol:vehicles")],
+        [InlineKeyboardButton("🎁 𝐕ᴀᴜʟᴛ & 𝐆ɪғᴛs",callback_data="ol:vault"), InlineKeyboardButton("🎮 𝐌ɪɴɪ 𝐆ᴀᴍᴇs",callback_data="ol:games")],
+    ])
+
+def dashboard(user):
+    name,wallet,bank,kills,robberies=player(user)
+    return (f"𓆩⚚ 𝐎ʟɪᴠɪᴀ 𝐆ᴀᴍᴇ 𝐂ᴇɴᴛᴇʀ ⚚𓆪\n"
+            f"𝐖ᴇʟᴄᴏᴍᴇ, {name}\n\n"
+            f"💰 𝐖ᴀʟʟᴇᴛ: \u0024{wallet:,}\n🏦 𝐁ᴀɴᴋ: \u0024{bank:,}\n"
+            f"🔪 𝐊ɪʟʟs: {kills}   •   🎯 𝐑ᴏʙʙᴇʀɪᴇs: {robberies}\n\n"
+            "𝐐ᴜɪᴄᴋ 𝐂ᴏᴍᴍᴀɴᴅs: /pfp  •  /bal\n"
+            "𝐒ᴇʟᴇᴄᴛ ᴀ ᴄᴀᴛᴇɢᴏʀʏ ʙᴇʟᴏᴡ.")
+
+def submenu_keyboard(key):
+    rows=[[InlineKeyboardButton(label,callback_data="ol:"+action)] for label,action in MENUS[key][1]]
+    rows.append([InlineKeyboardButton("⬅️ 𝐁ᴀᴄᴋ 𝐓ᴏ 𝐌ᴇɴᴜ",callback_data="ol:home")])
+    return InlineKeyboardMarkup(rows)
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if update.effective_message and update.effective_user:
+        await update.effective_message.reply_text(dashboard(update.effective_user),reply_markup=home_keyboard())
+
+async def profile(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user=update.effective_user
+    if not user or not update.effective_message: return
+    name,wallet,bank,kills,robberies=player(user)
+    await update.effective_message.reply_text(
+        f"𓆩⚚ 𝐏ʟᴀʏᴇʀ 𝐏ʀᴏғɪʟᴇ ⚚𓆪\n\n👤 𝐍ᴀᴍᴇ: {name}\n🆔 𝐈ᴅ: {user.id}\n"
+        f"💰 𝐖ᴀʟʟᴇᴛ: \u0024{wallet:,}\n🏦 𝐁ᴀɴᴋ: \u0024{bank:,}\n🔪 𝐊ɪʟʟs: {kills}\n🎯 𝐑ᴏʙʙᴇʀɪᴇs: {robberies}")
+
+async def bal(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user=update.effective_user
+    if not user or not update.effective_message: return
+    name,wallet,bank,_,_=player(user)
+    await update.effective_message.reply_text(f"💰 𝐖ᴀʟʟᴇᴛ: \u0024{wallet:,}\n🏦 𝐁ᴀɴᴋ: \u0024{bank:,}\n👤 {name}")
+
+async def callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    q=update.callback_query
+    if not q or not q.data.startswith("ol:"): return
+    await q.answer()
+    action=q.data.split(":",1)[1]
+    if action=="home":
+        await q.edit_message_text(dashboard(q.from_user),reply_markup=home_keyboard()); return
+    if action in MENUS:
+        await q.edit_message_text(MENUS[action][0]+"\n\n𝐒ᴇʟᴇᴄᴛ ᴀɴ ᴏᴘᴛɪᴏɴ:",reply_markup=submenu_keyboard(action)); return
+    if action in ("profile","balance"):
+        name,wallet,bank,kills,robberies=player(q.from_user)
+        if action=="profile":
+            body=f"𓆩⚚ 𝐏ʟᴀʏᴇʀ 𝐏ʀᴏғɪʟᴇ ⚚𓆪\n\n👤 {name}\n💰 Wallet: \u0024{wallet:,}\n🏦 Bank: \u0024{bank:,}\n🔪 Kills: {kills}\n🎯 Robberies: {robberies}"
+        else: body=f"💰 𝐖ᴀʟʟᴇᴛ: \u0024{wallet:,}\n🏦 𝐁ᴀɴᴋ: \u0024{bank:,}"
+    else: body=INFO.get(action,"This section is being connected.")
+    await q.edit_message_text(body,reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("⬅️ 𝐁ᴀᴄᴋ 𝐓ᴏ 𝐌ᴇɴᴜ",callback_data="ol:home")]]))
