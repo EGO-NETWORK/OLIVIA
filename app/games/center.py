@@ -175,7 +175,7 @@ def move_money(user, amount, deposit=True):
         if deposit and amount > wallet:
             return "💰 𝐈ɴsᴜғғɪᴄɪᴇɴᴛ ᴡᴀʟʟᴇᴛ ʙᴀʟᴀɴᴄᴇ."
         if not deposit and amount > bank:
-            return "🏦 𝐈ɴsᴜғғɪᴄɪᴇɴᴛ ʙᴀɴᴋ ʙᴀʟᴀɴᴄᴇ."
+            return "🏦 ɪɴsᴜғғɪᴄɪᴇɴᴛ ʙᴀɴᴋ ʙᴀʟᴀɴᴄᴇ."
         if deposit:
             conn.execute("UPDATE players SET wallet=wallet-?, bank=bank+? WHERE uid=?", (amount, amount, user.id))
             return f"🏦 𝐃ᴇᴘᴏsɪᴛ sᴜᴄᴄᴇssғᴜʟ: ${amount:,}"
