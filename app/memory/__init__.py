@@ -29,6 +29,7 @@ class MemoryStore:
             unique=True,
             partialFilterExpression={"memory_key": {"$type": "string"}},
         )
+        self._indexes_ready = True
 
     async def remember_shared(self, memory_key: str, content: str, *, source: str = "") -> None:
         """Save a fact explicitly approved for use across chats."""
