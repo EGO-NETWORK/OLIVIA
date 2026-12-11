@@ -53,7 +53,7 @@ class GameCenterTests(unittest.TestCase):
         message = center.event_notification("gift", actor, target, item="Teddy")
         self.assertIn('tg://user?id=11', message)
         self.assertIn('tg://user?id=22', message)
-        self.assertIn("ᴛᴇᴅᴅʏ", message.lower())
+        self.assertIn("Teddy", message)
 
     def test_event_notification_escapes_user_supplied_item(self):
         actor = type("User", (), {"id": 11, "first_name": "Raj"})()
@@ -70,6 +70,30 @@ class GameCenterTests(unittest.TestCase):
         self.assertIn('tg://user?id=11', active)
         self.assertIn('tg://user?id=11', blocked)
         self.assertIn('tg://user?id=22', blocked)
+
+
+    def test_player_mention_works_without_username_and_escapes_name(self):
+        user = type("User", (), {"id": 33, "first_name": "A&B <Raj>", "username": None})()
+        mention = center.player_mention(user)
+        self.assertEqual(mention, '<a href="tg://user?id=33">A&amp;B &lt;Raj&gt;</a>')
+
+    def test_event_notification_supports_all_defined_events(self):
+        actor = type("User", (), {"id": 11, "first_name": "Raj"})()
+        target = type("User", (), {"id": 22, "first_name": "Aliza"})()
+        cases = [
+            ("rob", {"amount": 250}),
+            ("rob_failed", {}),
+            ("kill", {}),
+            ("protection", {"duration": "1D"}),
+            ("protection_blocked", {}),
+            ("protection_expired", {}),
+        ]
+        for event, details in cases:
+            with self.subTest(event=event):
+                message = center.event_notification(event, actor, target, **details)
+                self.assertIn('tg://user?id=11', message)
+                if event in {"rob", "rob_failed", "kill", "protection_blocked"}:
+                    self.assertIn('tg://user?id=22', message)
 
     def test_bank_open_costs_five_hundred_once(self):
         result = center.open_bank(FakeUser())
