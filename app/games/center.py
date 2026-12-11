@@ -104,3 +104,73 @@ async def callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         else: body=f"💰 𝐖ᴀʟʟᴇᴛ: \u0024{wallet:,}\n🏦 𝐁ᴀɴᴋ: \u0024{bank:,}"
     else: body=INFO.get(action,"This section is being connected.")
     await q.edit_message_text(body,reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("⬅️ 𝐁ᴀᴄᴋ 𝐓ᴏ 𝐌ᴇɴᴜ",callback_data="ol:home")]]))
+
+
+def ensure_bank_columns(conn):
+    columns = {row[1] for row in conn.execute("PRAGMA table_info(players)")}
+    if "bank_open" not in columns:
+        conn.execute("ALTER TABLE players ADD COLUMN bank_open INTEGER NOT NULL DEFAULT 0")
+
+
+def open_bank(user):
+    with connect() as conn:
+        ensure_bank_columns(conn)
+        conn.execute("INSERT OR IGNORE INTO players(uid,name,wallet) VALUES(?,?,1000)", (user.id, user.full_name))
+        row = conn.execute("SELECT wallet,bank_open FROM players WHERE uid=?", (user.id,)).fetchone()
+        if row[1]:
+            return "𝐘ᴏᴜʀ ʙᴀɴᴋ ᴀᴄᴄᴏᴜɴᴛ ɪs ᴀʟʀᴇᴀᴅʏ ᴏᴘᴇɴ."
+        if row[0] < 500:
+            return "𝐍ᴇᴇᴅᴇᴅ: $500 ᴛᴏ ᴏᴘᴇɴ ʏᴏᴜʀ ʙᴀɴᴋ ᴀᴄᴄᴏᴜɴᴛ."
+        conn.execute("UPDATE players SET wallet=wallet-500, bank_open=1 WHERE uid=?", (user.id,))
+        return "🏦 𝐁ᴀɴᴋ ᴀᴄᴄᴏᴜɴᴛ ᴏᴘᴇɴᴇᴅ. $500 ʜᴀs ʙᴇᴇɴ ᴅᴇᴅᴜᴄᴛᴇᴅ."
+
+
+def move_money(user, amount, deposit=True):
+    if amount <= 0:
+        return "𝐄ɴᴛᴇʀ ᴀ ᴠᴀʟɪᴅ ᴀᴍᴏᴜɴᴛ ɢʀᴇᴀᴛᴇʀ ᴛʜᴀɴ $0."
+    with connect() as conn:
+        ensure_bank_columns(conn)
+        conn.execute("INSERT OR IGNORE INTO players(uid,name,wallet) VALUES(?,?,1000)", (user.id, user.full_name))
+        row = conn.execute("SELECT wallet,bank,bank_open FROM players WHERE uid=?", (user.id,)).fetchone()
+        wallet, bank, opened = row
+        if not opened:
+            return "🏦 𝐎ᴘᴇɴ ʏᴏᴜʀ ʙᴀɴᴋ ғɪʀsᴛ: /bank"
+        if deposit and amount > wallet:
+            return "💰 𝐈ɴsᴜғғɪᴄɪᴇɴᴛ ᴡᴀʟʟᴇᴛ ʙᴀʟᴀɴᴄᴇ."
+        if not deposit and amount > bank:
+            return "🏦 𝐈ɴsᴜғғɪᴄɪᴇɴᴛ ʙᴀɴᴋ ʙᴀʟᴀɴᴄᴇ."
+        if deposit:
+            conn.execute("UPDATE players SET wallet=wallet-?, bank=bank+? WHERE uid=?", (amount, amount, user.id))
+            return f"🏦 𝐃ᴇᴘᴏsɪᴛ sᴜᴄᴄᴇssғᴜʟ: ${amount:,}"
+        conn.execute("UPDATE players SET bank=bank-?, wallet=wallet+? WHERE uid=?", (amount, amount, user.id))
+        return f"💰 𝐖ɪᴛʜᴅʀᴀᴡ sᴜᴄᴄᴇssғᴜʟ: ${amount:,}"
+
+
+async def bank_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = update.effective_user
+    if user and update.effective_message:
+        await update.effective_message.reply_text(open_bank(user))
+
+
+async def deposit_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = update.effective_user
+    if not user or not update.effective_message:
+        return
+    try:
+        amount = int(context.args[0])
+    except (IndexError, ValueError):
+        await update.effective_message.reply_text("𝐔sᴀɢᴇ: /deposit <amount>")
+        return
+    await update.effective_message.reply_text(move_money(user, amount, True))
+
+
+async def withdraw_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    user = update.effective_user
+    if not user or not update.effective_message:
+        return
+    try:
+        amount = int(context.args[0])
+    except (IndexError, ValueError):
+        await update.effective_message.reply_text("𝐔sᴀɢᴇ: /withdraw <amount>")
+        return
+    await update.effective_message.reply_text(move_money(user, amount, False))
