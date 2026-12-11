@@ -53,8 +53,12 @@ def home_keyboard():
 
 def dashboard(user):
     name,wallet,bank,kills,robberies=player(user)
+    display_name = user.first_name or name
+    username = f"@{user.username}" if user.username else "Not set"
     return (f"𓆩⚚ 𝐎ʟɪᴠɪᴀ 𝐆ᴀᴍᴇ 𝐂ᴇɴᴛᴇʀ ⚚𓆪\n"
-            f"𝐖ᴇʟᴄᴏᴍᴇ, {name}\n\n"
+            f"𝐇ᴇʏ {display_name} !! 💙\n"
+            f"𝐈'ᴍ 𝐎ʟɪᴠɪᴀ. 𝐍ɪᴄᴇ ᴛᴏ ᴍᴇᴇᴛ ʏᴏᴜ! 🫣\n"
+            f"👤 𝐔sᴇʀɴᴀᴍᴇ: {username}\n\n"
             f"💰 𝐖ᴀʟʟᴇᴛ: \u0024{wallet:,}\n🏦 𝐁ᴀɴᴋ: \u0024{bank:,}\n"
             f"🔪 𝐊ɪʟʟs: {kills}   •   🎯 𝐑ᴏʙʙᴇʀɪᴇs: {robberies}\n\n"
             "𝐐ᴜɪᴄᴋ 𝐂ᴏᴍᴍᴀɴᴅs: /pfp  •  /bal\n"
