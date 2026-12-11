@@ -59,7 +59,30 @@ async def handle_message(
             return
 
         try:
-            reply = await ai_provider.generate_text(message.text)
+            memory_context = ""
+            memory_store = context.application.bot_data.get("memory_store")
+            if memory_store is not None:
+                try:
+                    private_owner_id = (
+                        user.id
+                        if user is not None
+                        and update.effective_chat is not None
+                        and update.effective_chat.type == "private"
+                        else None
+                    )
+                    memories = await memory_store.search(
+                        message.text,
+                        owner_id=private_owner_id,
+                    )
+                    memory_context = "\\n".join(
+                        f"- {item['content']}" for item in memories
+                    )
+                except Exception:
+                    logger.exception("Could not retrieve OLIVIA memory.")
+            reply = await ai_provider.generate_text(
+                message.text,
+                memory_context=memory_context,
+            )
         except AIProviderError:
             logger.exception("Both configured AI providers failed for an incoming message.")
             await message.reply_text(
