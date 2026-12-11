@@ -74,7 +74,7 @@ async def handle_message(
                         message.text,
                         owner_id=private_owner_id,
                     )
-                    memory_context = "\\n".join(
+                    memory_context = "\n".join(
                         f"- {item['content']}" for item in memories
                     )
                 except Exception:
