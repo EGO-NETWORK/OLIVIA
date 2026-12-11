@@ -83,6 +83,26 @@ async def handle_message(
                 message.text,
                 memory_context=memory_context,
             )
+            if memory_store is not None and user is not None:
+                try:
+                    extracted = await ai_provider.extract_memories(message.text)
+                    chat_type = update.effective_chat.type if update.effective_chat else ""
+                    for item in extracted:
+                        if chat_type == "private":
+                            await memory_store.remember_private(
+                                user.id,
+                                item["key"],
+                                item["content"],
+                                source="private_message",
+                            )
+                        elif chat_type in {"group", "supergroup"}:
+                            await memory_store.remember_shared(
+                                item["key"],
+                                item["content"],
+                                source="group_message",
+                            )
+                except Exception:
+                    logger.exception("Could not learn OLIVIA memories from the message.")
         except AIProviderError:
             logger.exception("Both configured AI providers failed for an incoming message.")
             await message.reply_text(
