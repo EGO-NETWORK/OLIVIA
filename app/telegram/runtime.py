@@ -25,6 +25,7 @@ def build_application(
     *,
     owner_ids: tuple[int, ...] = (),
     chat_registry=None,
+    memory_store=None,
 ) -> Application:
     """Create Telegram application and attach brain, registry, and owner tools."""
     if not token.strip():
@@ -34,6 +35,7 @@ def build_application(
     application.bot_data["ai_provider"] = ai_provider
     application.bot_data["owner_ids"] = owner_ids
     application.bot_data["chat_registry"] = chat_registry
+    application.bot_data["memory_store"] = memory_store
 
     application.add_handler(CommandHandler("owner", owner_panel))
     application.add_handler(CommandHandler("broadcast", broadcast_command))
