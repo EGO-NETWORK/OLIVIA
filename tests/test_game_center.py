@@ -1,0 +1,51 @@
+"""Tests for OLIVIA's player registration and dashboard."""
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+from app.games import center
+
+
+class FakeUser:
+    id = 880001
+    full_name = "Dashboard Test"
+
+
+class GameCenterTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.db = Path(self.temp.name) / "game.sqlite3"
+        self.patch = patch.object(center, "DB", self.db)
+        self.patch.start()
+
+    def tearDown(self):
+        self.patch.stop()
+        self.temp.cleanup()
+
+    def test_new_player_starts_with_one_thousand(self):
+        record = center.player(FakeUser())
+        self.assertEqual(record[1], 1000)
+        self.assertEqual(record[2:], (0, 0, 0))
+
+    def test_existing_balance_is_not_reset(self):
+        center.player(FakeUser())
+        with center.connect() as conn:
+            conn.execute("UPDATE players SET wallet=275 WHERE uid=?", (FakeUser.id,))
+        record = center.player(FakeUser())
+        self.assertEqual(record[1], 275)
+
+    def test_dashboard_has_six_category_buttons(self):
+        keyboard = center.home_keyboard()
+        self.assertEqual(len(keyboard.inline_keyboard), 3)
+        self.assertEqual(sum(len(row) for row in keyboard.inline_keyboard), 6)
+
+    def test_dashboard_shows_starting_balance(self):
+        text = center.dashboard(FakeUser())
+        self.assertIn("$1,000", text)
+        self.assertIn("/pfp", text)
+        self.assertIn("/bal", text)
+
+
+if __name__ == "__main__":
+    unittest.main()
