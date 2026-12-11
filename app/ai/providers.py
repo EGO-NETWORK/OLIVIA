@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from typing import Any
 
@@ -90,6 +91,45 @@ class AIProviderManager:
             except Exception as exc:
                 self.logger.exception("Groq fallback request failed.")
                 failures.append(f"Groq: {type(exc).__name__}")
+
+
+    async def extract_memories(self, user_text: str) -> list[dict[str, str]]:
+        """Extract only durable, useful facts from one user message."""
+        if not user_text.strip():
+            return []
+        instruction = (
+            "You are OLIVIA's memory extractor. Analyze ONLY the user's message below. "
+            "Return strict JSON with this exact shape: {\"memories\":[{\"key\":\"stable_short_key\","
+            "\"content\":\"concise factual memory\"}]}. Return an empty memories array "
+            "when nothing durable should be remembered. Save only lasting preferences, "
+            "important personal facts, ongoing plans, commitments, and explicit corrections. "
+            "Do not save greetings, jokes, one-time questions, temporary status, passwords, "
+            "API keys, financial credentials, highly sensitive intimate details, or guesses. "
+            "Do not infer facts. Use the user's own clear statements only. Maximum 5 memories. "
+            "Keys must be stable and reusable so corrections update an existing memory. "
+            "USER MESSAGE:\\n" + user_text
+        )
+        try:
+            raw = await self.generate_text(instruction)
+            payload = json.loads(raw)
+        except (AIProviderError, json.JSONDecodeError, TypeError, ValueError):
+            self.logger.warning("OLIVIA memory extraction returned no valid JSON.")
+            return []
+        entries = payload.get("memories", []) if isinstance(payload, dict) else []
+        if not isinstance(entries, list):
+            return []
+        memories: list[dict[str, str]] = []
+        for entry in entries[:5]:
+            if not isinstance(entry, dict):
+                continue
+            key = entry.get("key")
+            content = entry.get("content")
+            if not isinstance(key, str) or not isinstance(content, str):
+                continue
+            key, content = key.strip()[:120], content.strip()[:1000]
+            if key and content:
+                memories.append({"key": key, "content": content})
+        return memories
 
         if not failures:
             raise AIProviderError("No AI provider is configured.")
