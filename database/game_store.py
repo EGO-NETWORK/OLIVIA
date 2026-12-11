@@ -5,6 +5,7 @@ from __future__ import annotations
 from pymongo import AsyncMongoClient
 
 from app.games.repositories.economy_repository import EconomyRepository
+from app.games.repositories.inventory_repository import InventoryRepository
 from app.games.repositories.player_repository import PlayerRepository
 
 
@@ -24,10 +25,16 @@ class GameStore:
             self.balances,
             self.transactions,
         )
+        self.items = database["game_items"]
+        self.inventory_events = database["game_inventory_events"]
+        self.inventory = InventoryRepository(
+            self._client, self.items, database["game_players"], self.inventory_events
+        )
 
     async def initialize(self) -> None:
         """Create required indexes before game handlers are enabled."""
         await self.players.ensure_indexes()
+        await self.inventory.ensure_indexes()
         await self.balances.create_index("user_id", unique=True, name="global_balance_user")
         await self.transactions.create_index(
             "transaction_id", unique=True, name="unique_transaction_id"
