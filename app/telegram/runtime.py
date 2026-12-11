@@ -14,6 +14,8 @@ from app.telegram.owner_panel import (
     handle_broadcast_confirmation,
     owner_panel,
     start_broadcast,
+    broadcast_command,
+    handle_advanced_broadcast_confirmation,
 )
 
 
@@ -34,6 +36,7 @@ def build_application(
     application.bot_data["chat_registry"] = chat_registry
 
     application.add_handler(CommandHandler("owner", owner_panel))
+    application.add_handler(CommandHandler("broadcast", broadcast_command))
     application.add_handler(CommandHandler("cancel", cancel_broadcast))
     application.add_handler(
         CallbackQueryHandler(start_broadcast, pattern=r"^owner:broadcast$")
@@ -42,6 +45,12 @@ def build_application(
         CallbackQueryHandler(
             handle_broadcast_confirmation,
             pattern=r"^owner:broadcast:(confirm|cancel)$",
+        )
+    )
+    application.add_handler(
+        CallbackQueryHandler(
+            handle_advanced_broadcast_confirmation,
+            pattern=r"^advanced_broadcast:(confirm|cancel)$",
         )
     )
     application.add_handler(MessageHandler(filters.ALL, handle_message))
