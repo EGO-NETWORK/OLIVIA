@@ -50,6 +50,8 @@ class MemoryStore:
         value = content.strip()
         if not key or not value:
             raise ValueError("memory_key and content cannot be empty.")
+        if not self._indexes_ready:
+            await self.ensure_indexes()
         now = datetime.now(timezone.utc)
         await self._collection.update_one(
             {"scope": scope, "owner_id": owner_id, "memory_key": key},
