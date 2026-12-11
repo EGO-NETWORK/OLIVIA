@@ -1,4 +1,4 @@
-"""Owner-only controls and confirmed text broadcasts."""
+"""Owner-only controls and confirmed broadcasts."""
 
 from __future__ import annotations
 
