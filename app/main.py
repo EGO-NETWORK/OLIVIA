@@ -4,6 +4,7 @@ from config import ConfigurationError, Settings
 from app.ai.providers import AIProviderManager
 from app.core.logging import configure_logging
 from app.telegram.runtime import build_application
+from app.memory import MemoryStore
 
 
 def main() -> None:
@@ -33,6 +34,14 @@ def main() -> None:
                 "MONGODB_URI is not configured; owner broadcast is unavailable."
             )
 
+        memory_store = None
+        if settings.mongodb_uri:
+            memory_store = MemoryStore(
+                settings.mongodb_uri,
+                settings.mongodb_database,
+            )
+            logger.info("Central OLIVIA memory is enabled.")
+
         if not settings.sudo_user_ids:
             logger.warning(
                 "SUDO_USER_IDS is empty; no Telegram account can access the owner panel."
@@ -43,6 +52,7 @@ def main() -> None:
             ai_provider=ai_provider,
             owner_ids=settings.sudo_user_ids,
             chat_registry=chat_registry,
+            memory_store=memory_store,
         )
     except (ConfigurationError, ValueError, ImportError) as exc:
         logger.error("OLIVIA could not start: %s", exc)
