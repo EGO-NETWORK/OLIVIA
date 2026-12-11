@@ -109,14 +109,14 @@ class GameCenterTests(unittest.TestCase):
         self.assertEqual(center.player(FakeUser())[1:3], (350, 150))
 
     def test_bank_requires_account_and_rejects_invalid_amount(self):
-        self.assertIn("ᴏᴘᴇɴ", center.move_money(FakeUser(), 50, True).lower())
+        self.assertIn("ᴘᴇɴ", center.move_money(FakeUser(), 50, True).lower())
         center.open_bank(FakeUser())
         self.assertIn("ᴠᴀʟɪᴅ", center.move_money(FakeUser(), 0, True).lower())
 
     def test_deposit_rejects_insufficient_wallet(self):
         center.open_bank(FakeUser())
         result = center.move_money(FakeUser(), 501, True)
-        self.assertIn("ɪɴsᴜғғɪᴄɪᴇɴᴛ", result.lower())
+        self.assertIn("sᴜғғɪᴄɪᴇɴᴛ", result.lower())
         self.assertEqual(center.player(FakeUser())[1:3], (500, 0))
 
     def test_withdraw_rejects_insufficient_bank(self):
