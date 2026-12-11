@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Any
-
 from pymongo import AsyncMongoClient
 
 
@@ -24,13 +22,24 @@ class ChatRegistry:
             upsert=True,
         )
 
-    async def list_broadcast_chat_ids(self) -> list[int]:
-        """Return chats that have not opted out of bot broadcasts."""
-        cursor = self._collection.find(
-            {"broadcast_enabled": {"$ne": False}},
-            {"_id": 0, "chat_id": 1},
-        )
+    async def _list_chat_ids(self, chat_types: tuple[str, ...] | None = None) -> list[int]:
+        query: dict = {"broadcast_enabled": {"$ne": False}}
+        if chat_types is not None:
+            query["chat_type"] = {"$in": list(chat_types)}
+        cursor = self._collection.find(query, {"_id": 0, "chat_id": 1})
         return [int(item["chat_id"]) async for item in cursor if "chat_id" in item]
+
+    async def list_broadcast_chat_ids(self) -> list[int]:
+        """Return all chats that have not opted out of bot broadcasts."""
+        return await self._list_chat_ids()
+
+    async def list_group_chat_ids(self) -> list[int]:
+        """Return registered group and supergroup chats."""
+        return await self._list_chat_ids(("group", "supergroup"))
+
+    async def list_user_chat_ids(self) -> list[int]:
+        """Return registered private chats belonging to users who started OLIVIA."""
+        return await self._list_chat_ids(("private",))
 
     async def close(self) -> None:
         await self._client.close()
