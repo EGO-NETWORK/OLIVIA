@@ -54,7 +54,8 @@ def home_keyboard():
 def dashboard(user):
     name,wallet,bank,kills,robberies=player(user)
     display_name = getattr(user, "first_name", None) or name
-    username_value = getattr(user, "username", None)\n    username = f"@{username_value}" if username_value else "Not set"
+    username_value = getattr(user, "username", None)
+    username = f"@{username_value}" if username_value else "Not set"
     return (f"𓆩⚚ 𝐎ʟɪᴠɪᴀ 𝐆ᴀᴍᴇ 𝐂ᴇɴᴛᴇʀ ⚚𓆪\n"
             f"𝐇ᴇʏ {display_name} !! 💙\n"
             f"𝐈'ᴍ 𝐎ʟɪᴠɪᴀ. 𝐍ɪᴄᴇ ᴛᴏ ᴍᴇᴇᴛ ʏᴏᴜ! 🫣\n"
