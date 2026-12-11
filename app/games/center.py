@@ -106,6 +106,43 @@ async def callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await q.edit_message_text(body,reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("⬅️ 𝐁ᴀᴄᴋ 𝐓ᴏ 𝐌ᴇɴᴜ",callback_data="ol:home")]]))
 
 
+def player_mention(user):
+    """Return a safe Telegram HTML mention for a user object."""
+    from html import escape
+    name = escape(getattr(user, "first_name", None) or getattr(user, "full_name", None) or "Player")
+    return f'<a href="tg://user?id={int(user.id)}">{name}</a>'
+
+
+def event_notification(event, actor, target=None, *, item=None, amount=None, duration=None):
+    """Build concise group announcements; callers send with ParseMode.HTML."""
+    actor_tag = player_mention(actor)
+    target_tag = player_mention(target) if target is not None else None
+    if event == "gift" and target_tag:
+        detail = escape(str(item or "a gift"))
+        return f"🎁 {actor_tag} ɢɪғᴛᴇᴅ {detail} ᴛᴏ {target_tag}."
+    if event == "rob" and target_tag:
+        cash = f" ${int(amount):,}" if amount is not None else ""
+        return f"💰 {actor_tag} ʀᴏʙʙᴇᴅ {target_tag} ᴀɴᴅ ᴡᴏɴ{cash}."
+    if event == "rob_failed" and target_tag:
+        return f"🚨 {actor_tag} ᴛʀɪᴇᴅ ᴛᴏ ʀᴏʙ {target_tag}, ʙᴜᴛ ᴛʜᴇ ᴀᴛᴛᴇᴍᴘᴛ ғᴀɪʟᴇᴅ."
+    if event == "kill" and target_tag:
+        return f"🔪 {actor_tag} ᴅᴇғᴇᴀᴛᴇᴅ {target_tag}."
+    if event == "protection" and duration:
+        return f"🛡️ {actor_tag} ᴀᴄᴛɪᴠᴀᴛᴇᴅ {escape(str(duration))} ᴘʀᴏᴛᴇᴄᴛɪᴏɴ."
+    if event == "protection_blocked" and target_tag:
+        return f"🛡️ {actor_tag} ᴄᴏᴜʟᴅ ɴᴏᴛ ᴀᴛᴛᴀᴄᴋ {target_tag}: ᴘʀᴏᴛᴇᴄᴛɪᴏɴ ɪs ᴀᴄᴛɪᴠᴇ."
+    if event == "protection_expired":
+        return f"⌛ {actor_tag}’s ᴘʀᴏᴛᴇᴄᴛɪᴏɴ ʜᴀs ᴇxᴘɪʀᴇᴅ."
+    raise ValueError(f"Unsupported notification event: {event}")
+
+
+async def announce_event(message, event, actor, target=None, **details):
+    """Send an event announcement to the current chat using clickable mentions."""
+    from telegram.constants import ParseMode
+    text = event_notification(event, actor, target, **details)
+    await message.reply_text(text, parse_mode=ParseMode.HTML)
+
+
 def ensure_bank_columns(conn):
     columns = {row[1] for row in conn.execute("PRAGMA table_info(players)")}
     if "bank_open" not in columns:
