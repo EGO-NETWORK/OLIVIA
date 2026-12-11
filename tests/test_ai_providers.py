@@ -84,6 +84,35 @@ class AIProviderManagerTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError):
             await manager.generate_text("   ")
 
+    async def test_memory_extraction_accepts_only_valid_memory_fields(self):
+        gemini_models = FakeGeminiModels(
+            response='{"memories":[{"key":"preferred_language","content":"User prefers Hinglish."},{"key":"","content":"invalid"}]}'
+        )
+        manager = AIProviderManager(
+            gemini_client=SimpleNamespace(
+                aio=SimpleNamespace(models=gemini_models)
+            ),
+            logger=logging.getLogger("olivia.test"),
+        )
+
+        memories = await manager.extract_memories("I prefer Hinglish.")
+
+        self.assertEqual(
+            memories,
+            [{"key": "preferred_language", "content": "User prefers Hinglish."}],
+        )
+
+    async def test_memory_extraction_returns_empty_for_invalid_json(self):
+        gemini_models = FakeGeminiModels(response="not json")
+        manager = AIProviderManager(
+            gemini_client=SimpleNamespace(
+                aio=SimpleNamespace(models=gemini_models)
+            ),
+            logger=logging.getLogger("olivia.test"),
+        )
+
+        self.assertEqual(await manager.extract_memories("Hello"), [])
+
 
 if __name__ == "__main__":
     unittest.main()
