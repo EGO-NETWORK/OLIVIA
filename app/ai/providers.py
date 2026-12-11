@@ -112,11 +112,14 @@ class AIProviderManager:
             "API keys, financial credentials, highly sensitive intimate details, or guesses. "
             "Do not infer facts. Use the user's own clear statements only. Maximum 5 memories. "
             "Keys must be stable and reusable so corrections update an existing memory. "
-            "USER MESSAGE:\\n" + user_text
+            "USER MESSAGE:\n" + user_text
         )
         try:
             raw = await self.generate_text(instruction)
-            payload = json.loads(raw)
+            cleaned = raw.strip()
+            if cleaned.startswith("```"):
+                cleaned = cleaned.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
+            payload = json.loads(cleaned)
         except (AIProviderError, json.JSONDecodeError, TypeError, ValueError):
             self.logger.warning("OLIVIA memory extraction returned no valid JSON.")
             return []
