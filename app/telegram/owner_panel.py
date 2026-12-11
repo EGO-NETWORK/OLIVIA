@@ -164,3 +164,173 @@ async def handle_broadcast_confirmation(
             f"BROADCAST COMPLETE\nSent: {sent}\nFailed: {failed}\n"
             f"Total attempted: {sent + failed}"
         )
+
+
+
+async def broadcast_command(
+    update: Update, context: ContextTypes.DEFAULT_TYPE
+) -> None:
+    """Prepare a sudoers-only broadcast from a command or replied media."""
+    message = update.effective_message
+    user = update.effective_user
+    chat = update.effective_chat
+    if message is None or not is_owner(user.id if user else None, context):
+        return
+    if chat is None or chat.type != "private":
+        await message.reply_text("BROADCAST COMMAND SIRF PRIVATE CHAT MEIN USE KARO.")
+        return
+
+    args = list(context.args)
+    target_users = "-user" in args
+    pin_silent = "-pin" in args
+    pin_loud = "-pinloud" in args
+    args = [arg for arg in args if arg not in ("-user", "-pin", "-pinloud")]
+
+    if any(arg.startswith("-") for arg in args):
+        await message.reply_text("BROADCAST MEIN SIRF -user, -pin YA -pinloud FLAG SUPPORTED HAI.")
+        return
+    if pin_silent and pin_loud:
+        await message.reply_text("-pin AUR -pinloud EK SAATH USE NAHI KAR SAKTE.")
+        return
+    if target_users and (pin_silent or pin_loud):
+        await message.reply_text("PIN FLAGS GROUP BROADCAST KE LIYE HAIN; -user KE SAATH USE NAHI HONGE.")
+        return
+
+    source = message.reply_to_message
+    if source is not None:
+        if not (source.photo or source.video or source.document):
+            await message.reply_text("REPLY SIRF PHOTO, VIDEO YA DOCUMENT PAR KARO.")
+            return
+        if args:
+            await message.reply_text("MEDIA REPLY KE SAATH ALAG MESSAGE TEXT MAT DO.")
+            return
+        payload = {
+            "kind": "media",
+            "from_chat_id": source.chat_id,
+            "message_id": source.message_id,
+        }
+        preview = "REPLIED MEDIA KA BROADCAST PREVIEW UPAR HAI."
+    else:
+        text = " ".join(args).strip()
+        if not text:
+            await message.reply_text("MESSAGE LIKHO YA PHOTO, VIDEO, DOCUMENT PAR REPLY KARO.")
+            return
+        payload = {"kind": "text", "text": text}
+        preview = "BROADCAST PREVIEW:\n\n" + text
+
+    registry = context.application.bot_data.get("chat_registry")
+    if registry is None:
+        await message.reply_text("BROADCAST AVAILABLE NAHI HAI. MONGODB CONFIGURE KARO.")
+        return
+
+    payload.update({
+        "target": "users" if target_users else "groups",
+        "pin": pin_silent or pin_loud,
+        "pin_loud": pin_loud,
+    })
+    context.user_data["advanced_broadcast_draft"] = payload
+
+    if source is not None:
+        await context.bot.copy_message(
+            chat_id=chat.id,
+            from_chat_id=source.chat_id,
+            message_id=source.message_id,
+        )
+    await message.reply_text(
+        preview + "\n\nIS BROADCAST KO CONFIRM KARNA HAI?",
+        reply_markup=InlineKeyboardMarkup(
+            [[
+                InlineKeyboardButton("✅ Confirm Send", callback_data="advanced_broadcast:confirm"),
+                InlineKeyboardButton("❌ Cancel", callback_data="advanced_broadcast:cancel"),
+            ]]
+        ),
+    )
+
+
+async def handle_advanced_broadcast_confirmation(
+    update: Update, context: ContextTypes.DEFAULT_TYPE
+) -> None:
+    """Confirm or cancel a prepared advanced broadcast."""
+    query = update.callback_query
+    if query is None:
+        return
+    if not is_owner(query.from_user.id, context):
+        await query.answer("Not authorized.", show_alert=True)
+        return
+    if query.message is None or query.message.chat.type != "private":
+        await query.answer("Use the owner private chat.", show_alert=True)
+        return
+
+    if query.data == "advanced_broadcast:cancel":
+        context.user_data.pop("advanced_broadcast_draft", None)
+        await query.answer("Broadcast cancelled.")
+        await query.message.reply_text("BROADCAST CANCEL KAR DIYA.")
+        return
+    if query.data != "advanced_broadcast:confirm":
+        await query.answer()
+        return
+
+    payload = context.user_data.pop("advanced_broadcast_draft", None)
+    registry = context.application.bot_data.get("chat_registry")
+    if not payload or registry is None:
+        await query.answer("Draft ya database available nahi hai.", show_alert=True)
+        return
+
+    try:
+        if payload["target"] == "users":
+            chat_ids = await registry.list_user_chat_ids()
+        else:
+            chat_ids = await registry.list_group_chat_ids()
+    except Exception:
+        logger.exception("Could not load advanced broadcast recipients.")
+        await query.answer("Recipient list nahi mili.", show_alert=True)
+        return
+
+    await query.answer("Broadcast started.")
+    await query.message.reply_text("BROADCAST START HO GAYA. RESULT KA WAIT KARO.")
+    sent = 0
+    failed = 0
+    for chat_id in chat_ids:
+        if chat_id == query.message.chat_id:
+            continue
+        try:
+            if payload["kind"] == "media":
+                copied = await context.bot.copy_message(
+                    chat_id=chat_id,
+                    from_chat_id=payload["from_chat_id"],
+                    message_id=payload["message_id"],
+                )
+                sent_message_id = copied.message_id
+            else:
+                sent_message = await context.bot.send_message(
+                    chat_id=chat_id,
+                    text=payload["text"],
+                )
+                sent_message_id = sent_message.message_id
+
+            if payload["pin"]:
+                try:
+                    await context.bot.pin_chat_message(
+                        chat_id=chat_id,
+                        message_id=sent_message_id,
+                        disable_notification=not payload["pin_loud"],
+                    )
+                except Exception as exc:
+                    logger.info(
+                        "Broadcast pin failed for chat %s: %s",
+                        chat_id,
+                        type(exc).__name__,
+                    )
+            sent += 1
+        except Exception as exc:
+            failed += 1
+            logger.info(
+                "Advanced broadcast delivery failed for chat %s: %s",
+                chat_id,
+                type(exc).__name__,
+            )
+
+    await query.message.reply_text(
+        f"BROADCAST COMPLETE\\nSent: {sent}\\nFailed: {failed}\\n"
+        f"Total attempted: {sent + failed}"
+    )
